@@ -109,7 +109,7 @@ function renderTitle() {
     : "新人アルバイト・タカの初出勤";
   $("btn-start").textContent = answered ? "つづきから" : "はじめる";
   $("title-note").textContent = TEST ? "テスト用：台詞のある事件だけで判定・出題（記録は本番と別）" : "";
-  $("btn-album").textContent = `アルバム（${Object.keys(save.album).length} / ${G.chapters.length}）`;
+  $("btn-album").textContent = `アルバム（${Object.keys(save.album).length} / ${G.chapters.length + 1}）`;
   resetArmed = false;
   $("btn-reset").textContent = "記録を消す";
   $("btn-reset").classList.remove("danger");
@@ -577,6 +577,9 @@ function endExam(passed, missedId) {
   }
   save.exam[sec.no] = rec;
   if (passed && !save.album[ch.no] && chapterAllPassed(ch)) { save.album[ch.no] = today(); reward = true; }
+  // 全章の一枚絵がそろったら、7枚目（全章クリアの特典）を手に入れる
+  let reward7 = false;
+  if (reward && !save.album["7"] && G.chapters.every((c) => save.album[c.no])) { save.album["7"] = today(); reward7 = true; }
   writeSave();
 
   $("exam-end-verdict").textContent = passed ? "合格！" : "ここで終了";
@@ -585,6 +588,7 @@ function endExam(passed, missedId) {
   const lines = [passed ? `全 ${total} 問を通しで正解しました。事件ファイルに「合格」の印が付きます。`
                         : `連続正解 ${exam.i} / ${total} 問${isBest ? "（最高記録を更新！）" : `（最高記録 ${rec.best} 問）`}`];
   if (reward) lines.push(`第${ch.no}章の全節に合格！ご褒美の一枚絵を手に入れました。タイトル画面の「アルバム」で見られます。`);
+  if (reward7) lines.push("全章の一枚絵がそろいました！特別なご褒美がアルバムに加わっています。");
   $("exam-end-text").textContent = lines.join("\n");
   const miss = $("exam-end-miss");
   miss.classList.toggle("show", !passed);
@@ -638,7 +642,33 @@ function renderAlbum() {
     }
     list.append(card);
   });
+  // 7枚目：全章クリアの特典（手に入れるまで中身は見えない）
+  const sp = el("div", "album-card");
+  sp.append(el("h3", null, "特別なご褒美"));
+  const got7 = save.album["7"], src7 = G.rewards["7"];
+  if (got7 && src7) {
+    const img = el("img", "album-img");
+    img.src = src7;
+    img.alt = "全章クリアの特別なご褒美";
+    img.addEventListener("click", () => { $("viewer-img").src = src7; $("viewer").classList.add("show"); });
+    const note = el("p", "album-note", `${got7} に入手`);
+    img.addEventListener("error", () => { img.replaceWith(el("div", "album-empty", "準備中")); note.textContent = `${got7} に入手（絵は準備中です）`; });
+    sp.append(img);
+    sp.append(note);
+  } else if (got7) {
+    sp.append(el("div", "album-empty", "準備中"));
+    sp.append(el("p", "album-note", `${got7} に入手（絵は準備中です）`));
+  } else {
+    sp.append(el("div", "album-empty locked", "？"));
+    sp.append(el("p", "album-note", `第1〜${G.chapters.length}章の一枚絵をすべて集めると手に入ります（${G.chapters.filter((c) => save.album[c.no]).length} / ${G.chapters.length} 枚）`));
+  }
+  list.append(sp);
   show("screen-album");
 }
 
 boot();
+
+// オフライン用の Service Worker（公開版・clone した形など localhost 以外で登録。手元の確認と1枚版では登録しない）
+if ("serviceWorker" in navigator && !window.GAME_DATA && !["localhost", "127.0.0.1"].includes(location.hostname)) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}

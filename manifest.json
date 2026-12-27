@@ -1,0 +1,16 @@
+{
+  "name": "森土地家屋調査士事務所（調査士ストーリー学習）",
+  "short_name": "調査士ゲーム",
+  "description": "土地家屋調査士試験の過去問をストーリーで学ぶゲーム",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f2430",
+  "theme_color": "#1f2430",
+  "lang": "ja",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
